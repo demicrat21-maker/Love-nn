@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Кое-что важное ❤️</title>
+<meta name="claude:search" content="Интерактивное романтическое секретное послание в стиле тёмного терминала. Нажмите на замок, и сердце заполнится строками текста с красным свечением.">
+<meta property="og:title" content="Кое-что важное ❤️">
+<meta property="og:description" content="Секретное сообщение для тебя">
+<style>
+:root{color-scheme:dark;--bg:#000;--red:#ff1f4b;--dim:#8d1830;--green:#35ff7a;--text:#ffd9e0}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);min-height:100%;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;-webkit-tap-highlight-color:transparent}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 3px,rgba(255,31,75,.04) 3px 4px)}
+.screen{display:none;min-height:100vh;min-height:100svh;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;padding:calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));animation:fade .8s both}
+.screen.on{display:flex}
+@keyframes fade{from{opacity:0}}
+.term{font-size:clamp(12px,3.6vw,15px);line-height:1.6;min-height:1.6em;color:var(--red)}
+.green{color:var(--green)}
+.typing::after{content:"▌";animation:blink .8s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#s2{cursor:pointer}
+#ask{max-width:28ch;font-size:clamp(15px,4.4vw,19px);min-height:3.2em}
+button{font:inherit;cursor:pointer;border-radius:8px}
+#open{display:flex;align-items:center;gap:12px;padding:17px 22px;background:var(--red);color:#fff;border:0;font-weight:700;font-size:clamp(13px,3.8vw,16px);animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 12px #ff1f4b80}50%{box-shadow:0 0 36px #ff1f4b}}
+button:focus-visible{outline:2px solid var(--green);outline-offset:4px}
+.hint{font-size:12px;color:#a8707c}
+#lock{width:96px;color:var(--red);filter:drop-shadow(0 0 14px var(--red))}
+#shackle{transform-origin:68px 48px;transition:transform .7s cubic-bezier(.3,1.6,.5,1)}
+.unlocked #shackle{transform:translateY(-9px) rotate(28deg)}
+.bar{width:min(260px,70vw);height:4px;background:#2a0710}
+#fill{height:100%;width:100%;background:var(--red);transform:scaleX(0);transform-origin:left}
+#heartbox{width:min(94vw,560px,80vh)}
+canvas{display:block;width:100%}
+canvas.beat{animation:beat 1.6s ease-in-out infinite}
+@keyframes beat{0%,40%,100%{transform:scale(1)}12%{transform:scale(1.035)}24%{transform:scale(1)}30%{transform:scale(1.02)}}
+#final{max-width:34ch;line-height:1.7;font-size:clamp(15px,4.2vw,18px);min-height:5.2em;white-space:pre-line;text-shadow:0 0 10px #ff1f4b99}
+#again{background:none;border:1px solid var(--dim);color:var(--text);padding:10px 18px}
+#actions{display:flex;flex-direction:column;align-items:center;gap:12px;visibility:hidden}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#forYou{color:#bbb}
+#win{visibility:hidden;width:min(100%,420px);text-align:left;background:#0e0e12;border-radius:10px;padding:10px 14px;font-size:11px;color:#8a8a99}
+#code{margin-top:8px;height:7.5em;line-height:1.5;overflow:hidden;color:#c9a7ff;font:inherit;line-height:1.5}
+</style>
+</head>
+<body>
+
+<section class="screen on" id="s1">
+  <div>
+    <p class="term" id="boot"></p>
+    <p class="term green" id="ready"></p>
+  </div>
+</section>
+
+<section class="screen" id="s2">
+  <p id="ask"></p>
+  <button id="open">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    <span id="btnText"></span>
+  </button>
+  <p class="hint" id="hint"></p>
+</section>
+
+<section class="screen" id="s3">
+  <svg id="lock" viewBox="0 0 96 110" fill="none" stroke="currentColor" stroke-width="7" aria-hidden="true">
+    <path id="shackle" d="M28 52V32a20 20 0 0 1 40 0v20"/>
+    <rect x="12" y="50" width="72" height="54" rx="9" fill="#000"/>
+    <path d="M48 70v16"/>
+  </svg>
+  <div class="bar"><div id="fill"></div></div>
+  <p class="term" id="decrypt"></p>
+</section>
+
+<section class="screen" id="s4">
+  <p class="term" id="forYou"></p>
+  <div id="heartbox"><canvas id="heart" role="img"></canvas></div>
+  <p id="final"></p>
+  <div id="actions">
+    <button id="again"></button>
+  </div>
+</section>
+
+<script>
+// ✏️ ВСЕ ТЕКСТЫ МЕНЯЮТСЯ ЗДЕСЬ
+const CONFIG = {
+  boot: "[system] Initializing heart.PROTOCOL_v2.0...",
+  ready: "[status] READY",
+  ask: "> Секретное сообщение для тебя, открой его",
+  button: "СЕКРЕТНОЕ СООБЩЕНИЕ",
+  hint: "или просто нажми в любом месте",
+  decrypt: "[decrypt] Расшифровка сердца...",
+  // эти слова повторяются внутри сердца
+  heartText: "я люблю тебя ❤ ты мой самый дорогой человек ❤ с тобой мне тепло ❤ ",
+  // финальное послание (\n — новая строка)
+  final: "Если ты это читаешь, знай:\nты — лучшее, что со мной случилось.\nЯ тебя люблю ❤️",
+  again: "Открыть ещё раз",
+  forYou: "для тебя:",
+  flowerWord: "люблю❤"
+};
+
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+async function type(el, text, speed = 40) {
+  el.textContent = "";
+  el.classList.add("typing");
+  for (const ch of text) { el.textContent += ch; if (!calm) await wait(speed); }
+  el.classList.remove("typing");
+}
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+  scrollTo(0, 0);
+}
+
+async function start() {
+  $("btnText").textContent = CONFIG.button;
+  $("hint").textContent = CONFIG.hint;
+  $("again").textContent = CONFIG.again;
+  await wait(500);
+  await type($("boot"), CONFIG.boot);
+  await wait(500);
+  await type($("ready"), CONFIG.ready, 70);
+  await wait(1100);
+  show("s2");
+  type($("ask"), CONFIG.ask);
+}
+
+let opened = false;
+async function unlock() {
+  if (opened) return;
+  opened = true;
+  navigator.vibrate?.(60);
+  show("s3");
+  type($("decrypt"), CONFIG.decrypt, 30);
+  const t0 = performance.now(), dur = calm ? 300 : 2000;
+  await new Promise(done => (function step(t) {
+    const p = Math.max(0, Math.min(1, (t - t0) / dur));
+    $("fill").style.transform = `scaleX(${p})`;
+    p < 1 ? requestAnimationFrame(step) : done();
+  })(t0));
+  $("s3").classList.add("unlocked");
+  await wait(900);
+  show("s4");
+  type($("forYou"), CONFIG.forYou, 90);
+  await bloom();
+  await type($("final"), CONFIG.final, 45);
+  $("actions").style.visibility = "visible";
+}
+
+let cells = [], flowerNow = [], raf = 0, W = 0, H = 0, g, fs, born = 0;
+const sprites = new Map();
+const PINK = ["#6e0b3a","#a50f55","#d61a72","#ff3f94","#ff8fc0","#fff0f6"];
+function sprite(ch, color) {
+  const key = ch + color;
+  let s = sprites.get(key);
+  if (!s) {
+    s = document.createElement("canvas");
+    const d = Math.min(devicePixelRatio || 1, 2), z = fs * 2.4;
+    s.width = s.height = Math.ceil(z * d);
+    const c = s.getContext("2d");
+    c.scale(d, d);
+    c.font = `700 ${fs}px ui-monospace,Menlo,Consolas,monospace`;
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.shadowColor = color; c.shadowBlur = 5 * d; c.fillStyle = color;
+    c.fillText(ch, z / 2, z / 2);
+    sprites.set(key, s);
+  }
+  return s;
+}
+const put = p => g.drawImage(sprite(p.ch, p.color), p.x - fs * 1.2, p.y - fs * 1.2, fs * 2.4, fs * 2.4);
+
+function setup() {
+  const c = $("heart");
+  W = $("heartbox").clientWidth; H = W * .98;
+  const d = Math.min(devicePixelRatio || 1, 2);
+  c.width = W * d; c.height = H * d;
+  g = c.getContext("2d"); g.scale(d, d);
+  fs = Math.max(7.5, W / 50);
+  sprites.clear();
+  const chars = Array.from(CONFIG.heartText), cw = fs * .62, lh = fs * 1.05;
+  cells = [];
+  let i = 0;
+  for (let y = lh; y < H; y += lh) for (let x = cw / 2; x < W; x += cw) {
+    const a = (x - W / 2) / (W / 2.36), b = (H * .54 - y) / (W / 2.36) + .1;
+    const v = Math.pow(a * a + b * b - 1, 3) - a * a * b * b * b;
+    if (v <= 0) cells.push({ ch: chars[i++ % chars.length], x, y, color: v > -.06 ? "#ff8aa0" : "#ff1f4b" });
+  }
+}
+
+// объёмный цветок: [лепестков, длина, раскрытие]
+const LAYERS = [[3,.36,.25],[3,.54,.48],[4,.74,.74],[5,.98,1.12],[5,1.12,1.42]];
+function flower(t) {
+  const cw = fs * .62, lh = fs * .86, z = new Map();
+  const yaw = .3 * Math.sin(t * .6), pitch = .98, cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const word = Array.from(CONFIG.flowerWord), S = W * .43;
+  LAYERS.forEach(([n, len, open], L) => {
+    for (let k = 0; k < n; k++) {
+      const base = k / n * 6.283 + L * .9 + yaw;
+      for (let iu = 1; iu <= 30; iu++) for (let iv = -13; iv <= 13; iv++) {
+        const u = iu / 30, v = iv / 13;
+        const tip = u * (1 - .16 * v * v * v * v);
+        const a = open * (1.25 - .45 * tip);
+        const r = len * tip * Math.sin(a) + .05;
+        const y = len * tip * Math.cos(a) + v * v * .07 * len - .12;
+        const half = len * .68 * Math.pow(Math.sin(Math.PI * (u * .78 + .06)), .7);
+        const th = base + v * Math.min(1.02, half / Math.max(r, .2));
+        const X = r * Math.cos(th), Z = r * Math.sin(th);
+        const depth = y * sp + Z * cp, up = y * cp - Z * sp;
+        const col = Math.round((W / 2 + X * S) / cw), row = Math.round((H * .53 - up * S) / lh);
+        const key = row * 1000 + col, old = z.get(key);
+        if (old && old.depth > depth) continue;
+        const rim = tip > .84 || Math.abs(v) > .9;
+        let shade = .02 + .42 * u * u + (rim ? .26 : 0) + .42 * Math.max(-.4, Math.cos(base - 2.7)) * u + (k % 2) * .08;
+        z.set(key, { depth, x: col * cw, y: row * lh, color: PINK[Math.max(0, Math.min(5, Math.floor(shade * 6)))],
+          ch: word[((col + row * 3) % word.length + word.length) % word.length] });
+      }
+    }
+  });
+  const out = [...z.values()];
+  out.push({ x: W / 2, y: H * .53 - .06 * cp * S, color: "#ffe14d", ch: "●" });
+  return out;
+}
+
+const ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+function live() {
+  cancelAnimationFrame(raf);
+  let last = 0;
+  (function frame(now) {
+    if (!$("s4").classList.contains("on")) return;
+    raf = requestAnimationFrame(frame);
+    if (now - last < 50) return;
+    last = now;
+    g.clearRect(0, 0, W, H);
+    flower((now - born) / 1000).forEach(put);
+  })(performance.now());
+}
+
+// сердце проявляется → рассыпается → собирается в цветок
+function bloom() {
+  setup();
+  const target = flower(0);
+  const n = Math.max(cells.length, target.length);
+  const parts = Array.from({ length: n }, (_, i) => {
+    const a = cells[i % cells.length], b = target[Math.floor(i * target.length / n)];
+    const ang = Math.random() * 6.283, far = W * (.12 + Math.random() * .34);
+    return { a, b, mx: a.x + Math.cos(ang) * far, my: a.y + Math.sin(ang) * far, lag: Math.random() * .25 };
+  });
+  const FILL = 2200, HOLD = 1800, BURST = 1500, JOIN = 2400;
+  const start = performance.now() - (calm ? FILL + HOLD + BURST + JOIN : 0);
+  const clamp = v => Math.max(0, Math.min(1, v));
+  return new Promise(done => (function frame(now) {
+    const t = now - start;
+    g.clearRect(0, 0, W, H);
+    if (t < FILL + HOLD) {
+      const count = Math.floor(cells.length * clamp(t / FILL));
+      for (let i = 0; i < count; i++) put(cells[i]);
+    } else if (t < FILL + HOLD + BURST + JOIN) {
+      const q = t - FILL - HOLD;
+      for (const p of parts) {
+        const out = 1 - Math.pow(1 - clamp(q / BURST), 3);
+        const back = ease(clamp((q - BURST - p.lag * JOIN) / (JOIN * .75)));
+        const x = p.a.x + (p.mx - p.a.x) * out, y = p.a.y + (p.my - p.a.y) * out;
+        const swirl = Math.sin(back * Math.PI) * W * .1;
+        const s = back > .5 ? p.b : p.a;
+        put({ ch: s.ch, color: s.color, x: x + (p.b.x - x) * back + swirl * (p.lag - .12) * 6, y: y + (p.b.y - y) * back - swirl * .4 });
+      }
+    } else {
+      born = now; live(); return done();
+    }
+    requestAnimationFrame(frame);
+  })(performance.now()));
+}
+
+// окошко с кодом под цветком
+let codeTimer;
+function runCode() {
+  const lines = ["def bloom(heart):","    for letter in heart:","        letter.scatter()","    flower = Flower(petals=23)","    for letter in heart:","        letter.fly_to(flower)","    flower.glow(strength=1.0)","","while True:","    flower.rotate(0.3)","    love += 1"];
+  let i = 0;
+  clearInterval(codeTimer);
+  const tick = () => { $("code").textContent = [0,1,2,3,4].map(k => lines[(i + k) % lines.length]).join("\n"); i++; };
+  tick(); codeTimer = setInterval(tick, 700);
+}
+
+$("s2").addEventListener("click", unlock);
+$("again").addEventListener("click", () => location.reload());
+let lastW = innerWidth;
+addEventListener("resize", () => {
+  if (innerWidth === lastW || !born) return;
+  lastW = innerWidth;
+  setup();
+});
+// Ошибка в тексте ask не должна блокировать кнопку
+$("ask").textContent = "";
+start();
+</script>
+</body>
+</html>
